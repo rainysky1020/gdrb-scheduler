@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { saveLiveSchedule } from "@/lib/schedule-store"
+import { isLiveScheduleStorageConfigured, saveLiveSchedule } from "@/lib/schedule-store"
 import type { ScheduleData } from "@/lib/types"
 
 export const dynamic = "force-dynamic"
@@ -19,9 +19,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!isLiveScheduleStorageConfigured()) {
     return NextResponse.json(
-      { error: "BLOB_READ_WRITE_TOKEN is not configured on Vercel." },
+      { error: "Schedule storage is not configured." },
       { status: 500 },
     )
   }
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as ScheduleData
 
-    if (!body.events || !Array.isArray(body.events)) {
+    if (!body || !Array.isArray(body.events)) {
       return NextResponse.json({ error: "Invalid schedule payload." }, { status: 400 })
     }
 
